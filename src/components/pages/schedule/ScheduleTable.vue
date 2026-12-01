@@ -29,6 +29,26 @@
       <template #item.vacancies="{ item }">
         {{ item.available_vacancies }} / {{ item.vacancies }}
       </template>
+      <template #item.patients="{ item }">
+        <v-btn
+          color="primary"
+          density="comfortable"
+          icon="mdi-account-multiple"
+          :disabled="!item.used_vacancies"
+          size="small"
+          variant="text"
+          @click="openPatients(item)"
+        >
+          <v-icon icon="mdi-account-multiple" />
+          <v-tooltip activator="parent" location="top">
+            {{
+              item.used_vacancies
+                ? "Ver pacientes agendados"
+                : "Nenhum paciente agendado"
+            }}
+          </v-tooltip>
+        </v-btn>
+      </template>
       <template #item.is_open="{ item }">
         <v-chip
           :color="item.is_open ? 'green' : 'red'"
@@ -40,6 +60,13 @@
       </template>
     </base-table>
   </div>
+  <v-dialog v-model="showPatients" class="z-999" max-width="900">
+    <schedule-patients
+      v-if="showPatients"
+      :schedule-id="patientsScheduleId"
+      @close="showPatients = false"
+    />
+  </v-dialog>
   <v-dialog v-model="editSchedule" class="z-999">
     <schedule-form
       :model-value="selectedSchedule"
@@ -80,6 +107,13 @@ const tooltipTextDelete =
 
 const updateOptions = (newOptions) => {
   options.value = { ...newOptions };
+};
+
+const showPatients = ref(false);
+const patientsScheduleId = ref(null);
+const openPatients = (schedule) => {
+  patientsScheduleId.value = schedule.id;
+  showPatients.value = true;
 };
 
 const handleEdit = (schedule) => {
@@ -159,6 +193,12 @@ const headers = computed(() => {
     {
       title: "Situação",
       key: "is_open",
+      align: "center",
+    },
+    {
+      title: "Pacientes",
+      key: "patients",
+      sortable: false,
       align: "center",
     },
   ];

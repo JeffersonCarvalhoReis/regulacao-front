@@ -93,25 +93,42 @@
               variant="outlined"
             />
             <v-select
-              v-model="is_first_time"
-              class="required"
-              density="compact"
-              :error-messages="errors.is_first_time"
-              item-title="label"
-              item-value="value"
-              :items="isFirstTimeOptions"
-              label="Retorno"
-              variant="outlined"
-            />
-            <v-select
               v-model="is_urgent"
-              class="required"
+              class="required lg:col-span-2"
               density="compact"
               :error-messages="errors.is_urgent"
               item-title="label"
               item-value="value"
               :items="isUrgentOptions"
-              label="Urgente"
+              label="É urgente?"
+              variant="outlined"
+            />
+
+            <!-- Retorno fica em outra linha, longe de Urgência, para não confundir -->
+            <v-select
+              v-model="is_first_time"
+              class="required lg:col-span-2"
+              density="compact"
+              :error-messages="errors.is_first_time"
+              item-title="label"
+              item-value="value"
+              :items="isFirstTimeOptions"
+              label="É retorno?"
+              variant="outlined"
+            />
+            <v-autocomplete
+              v-if="isReturn"
+              v-model="return_doctor_id"
+              class="required lg:col-span-4"
+              clearable
+              density="compact"
+              :error-messages="errors.return_doctor_id"
+              item-title="name"
+              item-value="id"
+              :items="doctorData"
+              :loading="loadingDoctors"
+              label="Médico do retorno"
+              no-data-text="Nenhum médico encontrado"
               variant="outlined"
             />
           </div>
@@ -269,6 +286,7 @@
 <script setup>
 import { useSweetAlertFeedback } from "@/composables/feedback/useSweetAlert";
 import { usePatientApi } from "@/composables/modules/usePatientModule";
+import { useDoctorApi } from "@/composables/modules/useDoctorModule";
 import { useProcedureApi } from "@/composables/modules/useProcedureModule";
 import { useRequestingUnitApi } from "@/composables/modules/useRequestingUnitModule";
 import { useSpecialistApi } from "@/composables/modules/useSpecialistModule";
@@ -304,6 +322,12 @@ const {
   params: requestingUnitParams,
   create: requestingUnitCreate,
 } = useRequestingUnitApi();
+const {
+  data: doctorData,
+  loadingList: loadingDoctors,
+  refetch: doctorFetch,
+  params: doctorParams,
+} = useDoctorApi();
 const { showFeedback, showFeedbackLoading } = useSweetAlertFeedback();
 const { calculateAge } = useCalculateAge();
 
@@ -315,6 +339,9 @@ const dialogProcedureForm = ref(false);
 const dialogSpecialistForm = ref(false);
 const dialogRequestingUnitForm = ref(false);
 const replaceAttachment = ref(false);
+
+// is_first_time = 0 significa que a solicitação é um retorno
+const isReturn = computed(() => is_first_time.value === 0);
 
 const procedure_max_age = computed(
   () => procedureData.value.find((v) => v.id === procedure_id.value)?.max_age,
@@ -349,6 +376,9 @@ onMounted(async () => {
   specialistParams.value.sort = "name";
   procedureParams.value.sort = "name";
   requestingUnitParams.value.sort = "name";
+  doctorParams.value.per_page = -1;
+  doctorParams.value.sort = "name";
+  doctorParams.value.minimal = 1;
 
   await nextTick();
 
@@ -359,6 +389,7 @@ onMounted(async () => {
         specialistFetch(),
         procedureFetch(),
         requestingUnitFetch(),
+        doctorFetch(),
       ]),
     {
       loadingText: "Carregando Dados",
@@ -411,6 +442,17 @@ const schema = yup.object({
   solicitation_type: yup.string().required("Tipo de solicitação é obrigatório"),
   solicitation_date: yup.date().required("Data da solicitação é obrigatório"),
   is_first_time: yup.number().required("Obrigátorio identificar se é retorno"),
+  return_doctor_id: yup
+    .number()
+    .nullable()
+    .when("is_first_time", {
+      is: 0,
+      then: (schema) =>
+        schema.required("Médico do retorno é obrigatório").typeError(
+          "Médico do retorno é obrigatório",
+        ),
+      otherwise: (schema) => schema.nullable(),
+    }),
   is_urgent: yup.number().required("Obrigátorio identificar se é urgente"),
   reason: yup.string().trim().required("Motivo é obrigatório"),
   attachment: yup
@@ -561,6 +603,7 @@ const { value: patient_id } = useField("patient_id");
 const { value: solicitation_type } = useField("solicitation_type");
 const { value: solicitation_date } = useField("solicitation_date");
 const { value: is_first_time } = useField("is_first_time");
+const { value: return_doctor_id } = useField("return_doctor_id");
 const { value: is_urgent } = useField("is_urgent");
 const { value: reason } = useField("reason");
 const { value: specialist_id } = useField("specialist_id");
@@ -579,6 +622,9 @@ const onSubmit = handleSubmit((values) => {
   if (!values.cid) {
     delete values.cid;
   }
+
+  // Médico só vale para retorno
+  if (values.is_first_time !== 0) values.return_doctor_id = null;
 
   if (values.solicitation_type == "consultation") delete values.procedure_id;
   if (values.solicitation_type == "exam") delete values.specialist_id;
@@ -627,6 +673,10 @@ const submitNewRequestingUnit = async (val) => {
 const clear = () => {
   resetForm();
 };
+
+watch(is_first_time, (value) => {
+  if (value !== 0) return_doctor_id.value = null;
+});
 
 watch([patient_id, procedure_id, specialist_id, solicitation_type], () => {
   if (solicitation_type.value === "consultation") {

@@ -88,6 +88,9 @@
               Urgência: {{ isUrgentLabel }}
             </div>
             <div>Retorno: {{ isReturnLabel }}</div>
+            <div v-if="localData.return_doctor">
+              Médico do retorno: {{ localData.return_doctor }}
+            </div>
             <div>
               Data da Solicitação:
               {{ formatDate(localData.solicitation_date) }}
