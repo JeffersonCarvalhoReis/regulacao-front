@@ -1,13 +1,13 @@
 <template>
   <v-card
-    class="bg-white border border-slate-200 shadow-sm rounded-xs mb-6 max-w-full overflow-x-auto"
+    class="bg-white border border-slate-200 shadow-sm rounded-xs mb-6 min-h-max max-w-full overflow-x-auto"
     flat
   >
     <!-- Data Table -->
     <v-data-table-server
       v-model:items-per-page="options.itemsPerPage"
       v-model:options="options"
-      class="uppercase"
+      class="uppercase min-h-max"
       density="compact"
       :header-props="{
         class: 'text-ita-blue font-semibold text-sm normal-case',
@@ -15,6 +15,7 @@
       :headers="headers"
       :hide-default-footer="hideDefaultFooter"
       item-value="id"
+      :items-per-page-options="itemsPerPageOptions"
       :items="items"
       :items-length="totalItems"
       :loading="loading"
@@ -233,6 +234,14 @@ const options = ref({
   page: 1,
   itemsPerPage: 10,
 });
+
+const itemsPerPageOptions = [
+  { value: 10, title: "10" },
+  { value: 25, title: "25" },
+  { value: 50, title: "50" },
+  { value: 100, title: "100" },
+  { value: 500, title: "500" },
+];
 
 const getRowProps = ({ item }) => {
   if (!item.risk_classification) {

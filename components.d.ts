@@ -115,6 +115,7 @@ declare module 'vue' {
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
     ScheduleForm: typeof import('./src/components/pages/schedule/ScheduleForm.vue')['default']
+    SchedulePatients: typeof import('./src/components/pages/schedule/SchedulePatients.vue')['default']
     ScheduleSearch: typeof import('./src/components/pages/schedule/ScheduleSearch.vue')['default']
     ScheduleTable: typeof import('./src/components/pages/schedule/ScheduleTable.vue')['default']
     SettingDeleteUser: typeof import('./src/components/pages/setting/settingDeleteUser.vue')['default']

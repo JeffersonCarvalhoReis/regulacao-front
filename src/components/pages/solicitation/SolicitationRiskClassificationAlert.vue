@@ -37,6 +37,12 @@ const riskClassificationOptions = [
     value: "green",
     color: "#007e49",
   },
+  {
+    label:
+      "Não urgente: Caso para atendimento na unidade de saúde mais próxima da residência. Atendimento de acordo com o horário de chegada",
+    value: "blue",
+    color: "#264474",
+  },
 ];
 
 const riskInfo = computed(() =>

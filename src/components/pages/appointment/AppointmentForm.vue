@@ -47,6 +47,9 @@
             <div>
               Retorno: {{ isEditing ? isReturnToEditLabel : isReturnLabel }}
             </div>
+            <div v-if="returnDoctorName">
+              Médico do retorno: {{ returnDoctorName }}
+            </div>
             <div>
               Motivo:
               {{
@@ -73,6 +76,7 @@
             clearable
             density="compact"
             :error-messages="errors.schedule_id"
+            :filter-keys="['title', 'raw.doctorName']"
             :items="scheduleOptions"
             :loading="loadingSchedules"
             label="Selecionar uma Agenda Aberta (opcional)"
@@ -84,9 +88,23 @@
             </template>
           </v-autocomplete>
 
-          <div v-if="schedule_id" class="text-sm text-green-700 -mt-2 mb-2">
-            Data, unidade e médico preenchidos automaticamente pela agenda
-            selecionada.
+          <div
+            v-if="schedule_id"
+            class="flex flex-wrap items-center gap-2 text-sm text-green-700 -mt-2 mb-2"
+          >
+            <span>
+              Data, unidade e médico preenchidos automaticamente pela agenda
+              selecionada.
+            </span>
+            <v-btn
+              color="primary"
+              prepend-icon="mdi-account-multiple"
+              size="small"
+              variant="tonal"
+              @click="showSchedulePatients = true"
+            >
+              Ver pacientes desta agenda
+            </v-btn>
           </div>
         </div>
 
@@ -119,6 +137,7 @@
             item-title="name"
             item-value="id"
             :items="providerUnitData"
+            :loading="loadingProviderUnits"
             label="Unidade prestadora"
             variant="outlined"
           />
@@ -129,6 +148,7 @@
             item-title="name"
             item-value="id"
             :items="doctorData"
+            :loading="loadingDoctors"
             label="Médico responsável"
             variant="outlined"
           />
@@ -155,6 +175,13 @@
         @register="onSubmit"
       />
     </v-card-actions>
+    <v-dialog v-model="showSchedulePatients" class="z-999" max-width="900">
+      <schedule-patients
+        v-if="showSchedulePatients && schedule_id"
+        :schedule-id="schedule_id"
+        @close="showSchedulePatients = false"
+      />
+    </v-dialog>
   </base-card>
 </template>
 
@@ -180,11 +207,13 @@ const canManageSchedules = computed(() => role === "regulation_officer");
 
 const {
   data: providerUnitData,
+  loadingList: loadingProviderUnits,
   refetch: providerUnitFetch,
   params: providerUnitParams,
 } = useProviderUnitApi();
 const {
   data: doctorData,
+  loadingList: loadingDoctors,
   refetch: doctorFetch,
   params: doctorParams,
 } = useDoctorApi();
@@ -193,6 +222,7 @@ const {
   loadingList: loadingSchedules,
   refetch: scheduleFetch,
   params: scheduleParams,
+  getById: scheduleGet,
 } = useScheduleApi();
 const { formatDate } = useFormatDate();
 const { onlyNumbers } = useOnlyNumbers();
@@ -210,6 +240,13 @@ const isUrgentToEditLabel = computed(() =>
   booleanToLabel(props.modelValue.solicitation.is_urgent),
 );
 const isEditing = computed(() => !!props.modelValue?.id);
+const showSchedulePatients = ref(false);
+const returnDoctorName = computed(
+  () =>
+    props.modelValue.solicitation?.return_doctor ||
+    props.solicitationData.return_doctor ||
+    null,
+);
 
 const isExam = computed(
   () =>
@@ -246,6 +283,36 @@ onMounted(async () => {
 
   providerUnitParams.value.sort = "name";
   doctorParams.value.sort = "name";
+  // Só id e nome: o select não precisa de especialidades/unidades do médico
+  doctorParams.value.minimal = 1;
+
+  // Edição: mostra os dados do agendamento imediatamente, sem esperar as
+  // listas. As opções atuais entram como itens provisórios para que o nome
+  // (e não só o id) apareça no select enquanto a lista completa carrega.
+  if (isEditing.value) {
+    if (props.modelValue.provider_unit_id) {
+      providerUnitData.value = [
+        {
+          id: props.modelValue.provider_unit_id,
+          name: props.modelValue.provider_unit,
+        },
+      ];
+    }
+    if (props.modelValue.doctor_id) {
+      doctorData.value = [
+        { id: props.modelValue.doctor_id, name: props.modelValue.doctor },
+      ];
+    }
+    // Evita que os watchers abaixo tratem o preenchimento inicial como uma
+    // alteração manual e apaguem o vínculo com a agenda (schedule_id).
+    settingFromSchedule.value = true;
+    resetForm({
+      values: props.modelValue,
+    });
+    await nextTick();
+    await nextTick();
+    settingFromSchedule.value = false;
+  }
 
   await nextTick();
 
@@ -261,10 +328,21 @@ onMounted(async () => {
 
   await Promise.all(requests);
 
-  if (isEditing.value) {
-    resetForm({
-      values: props.modelValue,
-    });
+  // A agenda do agendamento pode já estar fechada (lotada ou passada) e não
+  // vir na lista de agendas abertas: busca-a para o select exibi-la.
+  const currentScheduleId = props.modelValue?.schedule_id;
+  if (
+    isEditing.value &&
+    canManageSchedules.value &&
+    currentScheduleId &&
+    !scheduleData.value.some((s) => s.id === currentScheduleId)
+  ) {
+    try {
+      const current = await scheduleGet(currentScheduleId);
+      if (current) scheduleData.value = [...scheduleData.value, current];
+    } catch {
+      // sem permissão ou agenda removida: segue sem exibir
+    }
   }
 });
 
@@ -340,6 +418,7 @@ const scheduleOptions = computed(() => {
     value: schedule.id,
     title: `${formatDate(schedule.date)} - ${schedule.provider_unit}`,
     subtitle: `${schedule.doctor || "Qualquer médico"} • ${schedule.available_vacancies} vaga(s) disponível(is)`,
+    doctorName: schedule.doctor || "",
   }));
 });
 
