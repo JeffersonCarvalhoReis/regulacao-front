@@ -1,16 +1,29 @@
 <template>
   <base-card title="Pacientes da Agenda" @close="emit('close')">
     <v-card-text>
-      <div v-if="schedule" class="mb-3 text-sm">
-        <div>
-          <strong>{{ formatDate(schedule.date) }}</strong> -
-          {{ schedule.provider_unit }}
+      <div class="mb-3 flex flex-wrap items-start justify-between gap-2">
+        <div v-if="schedule" class="text-sm">
+          <div>
+            <strong>{{ formatDate(schedule.date) }}</strong> -
+            {{ schedule.provider_unit }}
+          </div>
+          <div>
+            {{ schedule.doctor || "Qualquer médico" }} •
+            {{ schedule.used_vacancies }} de {{ schedule.vacancies }} vaga(s)
+            preenchida(s)
+          </div>
         </div>
-        <div>
-          {{ schedule.doctor || "Qualquer médico" }} •
-          {{ schedule.used_vacancies }} de {{ schedule.vacancies }} vaga(s)
-          preenchida(s)
-        </div>
+        <v-btn
+          color="primary"
+          :disabled="loading || !patients.length"
+          :loading="exporting"
+          prepend-icon="mdi-microsoft-excel"
+          size="small"
+          variant="tonal"
+          @click="exportPatients"
+        >
+          Exportar
+        </v-btn>
       </div>
 
       <v-table density="compact">
@@ -60,6 +73,7 @@
 
 <script setup>
 import { api } from "@/config/axios";
+import { useSweetAlertFeedback } from "@/composables/feedback/useSweetAlert";
 import { useFormatDate } from "@/composables/utils/useFormatDate";
 
 const props = defineProps({
@@ -68,6 +82,7 @@ const props = defineProps({
 const emit = defineEmits(["close"]);
 
 const { formatDate } = useFormatDate();
+const { showFeedbackLoading } = useSweetAlertFeedback();
 
 const loading = ref(false);
 const schedule = ref(null);
@@ -80,6 +95,39 @@ const statuses = {
   pending: "Pendente",
 };
 const statusLabel = (status) => statuses[status] ?? status;
+
+const exporting = ref(false);
+
+const downloadExport = async () => {
+  const response = await api.get(
+    `schedules/${props.scheduleId}/patients/export`,
+    { responseType: "blob" },
+  );
+
+  const blob = new Blob([response.data], {
+    type: response.headers["content-type"],
+  });
+  const url = window.URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.setAttribute("download", `pacientes_agenda_${props.scheduleId}.xlsx`);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.URL.revokeObjectURL(url);
+};
+
+const exportPatients = async () => {
+  exporting.value = true;
+  try {
+    // Mostra "carregando" e, em caso de erro, o aviso padrão do sistema
+    await showFeedbackLoading(downloadExport);
+  } catch {
+    // o erro já foi exibido ao usuário por showFeedbackLoading
+  } finally {
+    exporting.value = false;
+  }
+};
 
 const load = async () => {
   loading.value = true;
