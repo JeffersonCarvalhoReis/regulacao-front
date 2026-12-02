@@ -91,6 +91,7 @@ declare module 'vue' {
     PatientFilters: typeof import('./src/components/pages/patient/PatientFilters.vue')['default']
     PatientForm: typeof import('./src/components/pages/patient/PatientForm.vue')['default']
     PatientInput: typeof import('./src/components/shared/PatientInput.vue')['default']
+    PatientMerge: typeof import('./src/components/pages/patient/PatientMerge.vue')['default']
     PatientProfile: typeof import('./src/components/pages/patient/PatientProfile.vue')['default']
     PatientSearch: typeof import('./src/components/pages/patient/PatientSearch.vue')['default']
     PatientSolicitationTable: typeof import('./src/components/pages/patient/PatientSolicitationTable.vue')['default']

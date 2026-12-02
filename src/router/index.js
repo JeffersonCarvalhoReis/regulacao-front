@@ -2,12 +2,16 @@ import { useAuthStore } from "@/stores/authStore";
 import { useMeStore } from "@/stores/me";
 import { setupLayouts } from "virtual:generated-layouts";
 import { createRouter, createWebHistory } from "vue-router/auto";
+import { isChunkLoadError, reloadOnce, setupVersionCheck } from "@/services/appReload";
 import MainRoutes from "./MainRoutes";
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: setupLayouts(MainRoutes),
 });
+
+// Detecta versão nova publicada e recarrega na próxima navegação
+setupVersionCheck(router);
 
 // Controla se a sessão já foi validada com o backend neste carregamento
 // da página. É uma variável de módulo (não persistida), então ela volta
@@ -81,23 +85,17 @@ router.beforeEach(async (to, from, next) => {
 
   next();
 });
-// Workaround for https://github.com/vitejs/vite/issues/11804
+// Arquivo da rota não encontrado (deploy novo): recarrega a página na rota de
+// destino. Cobre Chrome, Firefox e Safari e evita loop de recarregamentos.
 router.onError((err, to) => {
-  if (err?.message?.includes?.("Failed to fetch dynamically imported module")) {
-    if (!localStorage.getItem("vuetify:dynamic-reload")) {
-      console.log("Reloading page to fix dynamic import error");
-      localStorage.setItem("vuetify:dynamic-reload", "true");
-      location.assign(to.fullPath);
-    } else {
-      console.error("Dynamic import error, reloading page did not fix it", err);
+  if (isChunkLoadError(err)) {
+    console.warn("Arquivo de rota indisponível, recarregando a página");
+    if (!reloadOnce(to.fullPath)) {
+      console.error("Erro ao carregar a rota e o recarregamento não resolveu", err);
     }
   } else {
     console.error(err);
   }
-});
-
-router.isReady().then(() => {
-  localStorage.removeItem("vuetify:dynamic-reload");
 });
 
 export default router;

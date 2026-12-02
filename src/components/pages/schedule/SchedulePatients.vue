@@ -17,12 +17,12 @@
           color="primary"
           :disabled="loading || !patients.length"
           :loading="exporting"
-          prepend-icon="mdi-microsoft-excel"
+          prepend-icon="mdi-file-pdf-box"
           size="small"
           variant="tonal"
           @click="exportPatients"
         >
-          Exportar
+          Exportar PDF
         </v-btn>
       </div>
 
@@ -110,7 +110,7 @@ const downloadExport = async () => {
   const url = window.URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.setAttribute("download", `pacientes_agenda_${props.scheduleId}.xlsx`);
+  link.setAttribute("download", `pacientes_agenda_${props.scheduleId}.pdf`);
   document.body.appendChild(link);
   link.click();
   link.remove();

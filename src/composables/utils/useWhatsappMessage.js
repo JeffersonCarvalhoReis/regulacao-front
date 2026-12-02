@@ -9,7 +9,8 @@ export function useWhatsappMessage() {
   const normalizePhone = (phone) => {
     if (!phone) return null;
 
-    const digits = String(phone).replace(/\D/g, "");
+    // Sem zeros à esquerda (cadastros antigos podem tê-los)
+    const digits = String(phone).replace(/\D/g, "").replace(/^0+/, "");
 
     if (!digits) return null;
 

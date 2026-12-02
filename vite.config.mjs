@@ -13,9 +13,25 @@ import Vuetify, { transformAssetUrls } from "vite-plugin-vuetify";
 import { fileURLToPath, URL } from "node:url";
 import { defineConfig } from "vite";
 
+// Identificador único deste build. Vai para o bundle (__APP_BUILD_ID__) e para
+// o version.json, permitindo ao app detectar que há uma versão nova publicada.
+const buildId = Date.now().toString(36);
+
+const versionFile = () => ({
+    name: "version-file",
+    generateBundle() {
+        this.emitFile({
+            type: "asset",
+            fileName: "version.json",
+            source: JSON.stringify({ id: buildId }),
+        });
+    },
+});
+
 // https://vitejs.dev/config/
 export default defineConfig({
     plugins: [
+        versionFile(),
         VueRouter(),
         Layouts(),
         Vue({
@@ -49,7 +65,10 @@ export default defineConfig({
             vueTemplate: true,
         }),
     ],
-    define: { "process.env": {} },
+    define: {
+        "process.env": {},
+        __APP_BUILD_ID__: JSON.stringify(buildId),
+    },
     resolve: {
         alias: {
             "@": fileURLToPath(new URL("./src", import.meta.url)),

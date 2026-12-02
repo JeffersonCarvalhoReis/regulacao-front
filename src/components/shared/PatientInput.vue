@@ -7,7 +7,7 @@
     :item-title="patientLabel"
     item-value="id"
     :items="data"
-    label="Paciente"
+    :label="label"
     :loading="isLoading"
     :clearable="isClearable"
     variant="outlined"
@@ -22,6 +22,10 @@ import { debounce } from "lodash";
 
 const props = defineProps({
   modelValue: [String, Number, null],
+  label: {
+    type: String,
+    default: "Paciente",
+  },
   errorMessages: {
     type: [Array, String],
     default: () => [],
