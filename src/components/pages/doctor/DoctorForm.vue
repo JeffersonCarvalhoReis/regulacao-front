@@ -75,7 +75,9 @@
 
   onMounted( async () => {
     paramsProviderUnit.value.per_page = -1;
+    paramsProviderUnit.value.minimal = 1;
     paramsSpecialist.value.per_page = -1;
+    paramsSpecialist.value.minimal = 1;
     await nextTick();
     refetchProviderUnit();
     refetchSpecialist();

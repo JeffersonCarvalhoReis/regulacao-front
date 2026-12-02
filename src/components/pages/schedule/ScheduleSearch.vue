@@ -66,9 +66,11 @@ const date = ref(null);
 
 onMounted(async () => {
   providerUnitParams.value.per_page = -1;
+  providerUnitParams.value.minimal = 1;
   doctorParams.value.per_page = -1;
   providerUnitParams.value.sort = "name";
   doctorParams.value.sort = "name";
+  doctorParams.value.minimal = 1;
   await nextTick();
   await Promise.all([providerUnitRefetch(), doctorRefetch()]);
 });

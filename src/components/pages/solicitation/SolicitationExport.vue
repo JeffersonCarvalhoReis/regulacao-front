@@ -59,6 +59,7 @@ const errorMessage = ref(null);
 
 onMounted(async () => {
   procedureParams.value.per_page = -1;
+  procedureParams.value.minimal = 1;
   await nextTick();
   await procedureRefetch();
 });

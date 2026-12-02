@@ -101,7 +101,9 @@ watch(type, () => {
 
 onMounted(async () => {
   procedureParams.value.per_page = -1;
+  procedureParams.value.minimal = 1;
   specialistParams.value.per_page = -1;
+  specialistParams.value.minimal = 1;
   await nextTick();
   await Promise.all([procedureRefetch(), specialistRefetch()]);
 });

@@ -157,7 +157,9 @@
   onMounted( async () => {
     updateLocalDoctor()
     providerUnitsParams.value.per_page = -1;
+    providerUnitsParams.value.minimal = 1;
     specialistsParams.value.per_page = -1;
+    specialistsParams.value.minimal = 1;
     await nextTick();
     providerUnitsFetch();
     specialistsFetch();
