@@ -203,9 +203,12 @@ const handleClick = () => {
 };
 onMounted(async () => {
   procedureParams.value.per_page = -1;
+  procedureParams.value.minimal = 1;
   userParams.value.per_page = -1;
   requestingUnitParams.value.per_page = -1;
+  requestingUnitParams.value.minimal = 1;
   specialistParams.value.per_page = -1;
+  specialistParams.value.minimal = 1;
   await nextTick();
   await Promise.all([
     procedureRefetch(),

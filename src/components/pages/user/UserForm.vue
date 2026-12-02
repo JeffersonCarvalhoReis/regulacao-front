@@ -193,6 +193,7 @@ onMounted(async () => {
     resetForm({ values: props.modelValue });
   }
   providerUnitParams.value.per_page = -1;
+  providerUnitParams.value.minimal = 1;
   healthUnitParams.value.per_page = -1;
   await nextTick();
   await Promise.all([providerUnitFetch(), healthUnitFetch()]);

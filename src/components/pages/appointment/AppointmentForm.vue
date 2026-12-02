@@ -279,6 +279,7 @@ const AppointmentStatus = [
 
 onMounted(async () => {
   providerUnitParams.value.per_page = -1;
+  providerUnitParams.value.minimal = 1;
   doctorParams.value.per_page = -1;
 
   providerUnitParams.value.sort = "name";

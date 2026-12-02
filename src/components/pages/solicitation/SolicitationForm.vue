@@ -371,8 +371,11 @@ const isUrgentOptions = [
 
 onMounted(async () => {
   specialistParams.value.per_page = -1;
+  specialistParams.value.minimal = 1;
   procedureParams.value.per_page = -1;
+  procedureParams.value.minimal = 1;
   requestingUnitParams.value.per_page = -1;
+  requestingUnitParams.value.minimal = 1;
   specialistParams.value.sort = "name";
   procedureParams.value.sort = "name";
   requestingUnitParams.value.sort = "name";

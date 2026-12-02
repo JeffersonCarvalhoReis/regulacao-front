@@ -81,7 +81,12 @@
     if (isEditing.value) {
       resetForm({ values: props.modelValue })
     }
+    // O select de médicos só existe no cadastro: ao editar não há o que buscar
+    if (isEditing.value) return;
+
     params.value.per_page = -1;
+    params.value.sort = 'name';
+    params.value.minimal = 1;
     await nextTick();
     refetch();
   });

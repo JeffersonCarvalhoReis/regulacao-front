@@ -76,6 +76,7 @@
     await updateTable();
     doctorsParams.value.per_page = -1;
     doctorsParams.value.sort = 'name';
+    doctorsParams.value.minimal = 1;
     await nextTick();
     doctorsFetch();
   });

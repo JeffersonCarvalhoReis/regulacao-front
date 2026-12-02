@@ -209,11 +209,16 @@
   }
   onMounted(async () => {
     procedureParams.value.per_page = -1;
+    procedureParams.value.minimal = 1;
     userParams.value.per_page = -1;
     requestingUnitParams.value.per_page = -1;
+    requestingUnitParams.value.minimal = 1;
     specialistParams.value.per_page = -1;
+    specialistParams.value.minimal = 1;
     doctorParams.value.per_page = -1;
+    doctorParams.value.minimal = 1;
     providerUnitParams.value.per_page = -1;
+    providerUnitParams.value.minimal = 1;
     await nextTick();
     await Promise.all([
       procedureRefetch(),

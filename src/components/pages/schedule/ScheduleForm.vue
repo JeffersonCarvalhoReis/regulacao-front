@@ -16,6 +16,7 @@
           item-title="name"
           item-value="id"
           :items="providerUnitData"
+          :loading="loadingProviderUnits"
           label="Unidade prestadora"
           variant="outlined"
         />
@@ -27,6 +28,7 @@
           item-title="name"
           item-value="id"
           :items="doctorData"
+          :loading="loadingDoctors"
           label="Médico responsável (opcional)"
           variant="outlined"
         />
@@ -74,11 +76,13 @@ const props = defineProps({
 
 const {
   data: providerUnitData,
+  loadingList: loadingProviderUnits,
   refetch: providerUnitRefetch,
   params: providerUnitParams,
 } = useProviderUnitApi();
 const {
   data: doctorData,
+  loadingList: loadingDoctors,
   refetch: doctorRefetch,
   params: doctorParams,
 } = useDoctorApi();
@@ -118,15 +122,34 @@ const { value: vacancies } = useField("vacancies");
 
 onMounted(async () => {
   providerUnitParams.value.per_page = -1;
+  providerUnitParams.value.minimal = 1;
   doctorParams.value.per_page = -1;
   providerUnitParams.value.sort = "name";
   doctorParams.value.sort = "name";
-  await nextTick();
-  await Promise.all([providerUnitRefetch(), doctorRefetch()]);
+  // Só id e nome: o select não precisa das relações do médico
+  doctorParams.value.minimal = 1;
 
+  // Edição: preenche na hora, sem esperar as listas. A unidade e o médico
+  // atuais entram como itens provisórios para o select mostrar o nome.
   if (isEditing.value) {
+    if (props.modelValue.provider_unit_id) {
+      providerUnitData.value = [
+        {
+          id: props.modelValue.provider_unit_id,
+          name: props.modelValue.provider_unit,
+        },
+      ];
+    }
+    if (props.modelValue.doctor_id) {
+      doctorData.value = [
+        { id: props.modelValue.doctor_id, name: props.modelValue.doctor },
+      ];
+    }
     resetForm({ values: props.modelValue });
   }
+
+  await nextTick();
+  await Promise.all([providerUnitRefetch(), doctorRefetch()]);
 });
 
 const onSubmit = handleSubmit((values) => {
